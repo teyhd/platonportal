@@ -110,6 +110,14 @@
   color: var(--portal-text);
   box-shadow: var(--portal-shadow);
 }
+.portal-preferences__account-name {
+  padding: .5rem .625rem .75rem;
+  margin-bottom: .375rem;
+  border-bottom: 1px solid var(--portal-line);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
 .portal-preferences__choices { min-width: 0; margin: 0; padding: 0; border: 0; }
 .portal-preferences__choices legend {
   padding: .35rem .625rem .5rem;

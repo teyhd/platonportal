@@ -209,6 +209,7 @@ app.use(express.json({ limit: "20mb" })); // для application/json
 app.use(async function (req, res, next) {
     let page = req._parsedOriginalUrl.pathname;
     res.locals.isSignedIn = Number.isSafeInteger(Number(req.session.uid)) && Number(req.session.uid) > 0;
+    res.locals.accountName = res.locals.isSignedIn && typeof req.session.name === 'string' ? req.session.name.trim() : '';
     //console.log('Cookie:', req.headers);
     //.log('Session:', req.session);
      if (page !== '/api/important' && page !== '/api/important/details') {

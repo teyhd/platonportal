@@ -11,6 +11,9 @@
   </summary>
 
   <div class="portal-preferences__panel">
+    {{#if accountName}}
+      <div class="portal-preferences__account-name">{{accountName}}</div>
+    {{/if}}
     <fieldset class="portal-preferences__choices">
       <legend>Тема оформления</legend>
       <label class="portal-preferences__option">
