@@ -74,18 +74,6 @@
         {{/if}}
       </div>
 
-      <div data-catalog-controls class="mt-3 hidden max-w-md items-center gap-2">
-        <label class="relative min-w-0 flex-1">
-          <span class="sr-only">Поиск сервисов</span>
-          <input type="text" role="searchbox" inputmode="search" autocomplete="off" data-catalog-search placeholder="Название, домен или описание"
-                 class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-10 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
-          <svg class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        </label>
-        <button type="button" data-catalog-clear class="hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:border-blue-300">Очистить</button>
-      </div>
-
-      <p data-catalog-status class="mt-2 text-sm text-slate-600" role="status"></p>
-
       <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {{#if isGuestHome}}
           <button type="button" data-open-login
@@ -232,46 +220,6 @@
   {{> cardsAdmin}}
 {{/if}}
 
-<script>
-(() => {
-  const catalog = document.querySelector('[data-catalog]');
-  const cards = Array.from(catalog.querySelectorAll('[data-catalog-card]'));
-  if (!cards.length) return;
-
-  const controls = catalog.querySelector('[data-catalog-controls]');
-  const input = catalog.querySelector('[data-catalog-search]');
-  const clear = catalog.querySelector('[data-catalog-clear]');
-  const status = catalog.querySelector('[data-catalog-status]');
-  const normalize = value => value.toLowerCase().replace(/ё/g, 'е');
-  const searchable = cards.map(card => ({
-    card,
-    text: normalize(`${card.textContent} ${card.hostname} ${card.dataset.catalogDomain || ''} ${card.dataset.catalogDescription || ''}`),
-  }));
-
-  function filterCatalog() {
-    const query = normalize(input.value.trim());
-    const words = query.split(/\s+/);
-    let visible = 0;
-    for (const { card, text } of searchable) {
-      const match = words.every(word => text.includes(word));
-      card.classList.toggle('hidden', !match);
-      if (match) visible += 1;
-    }
-    clear.classList.toggle('hidden', !input.value);
-    status.textContent = !query ? '' : visible ? `Найдено: ${visible}` : 'Сервисы не найдены. Уточните запрос или очистите поиск.';
-  }
-
-  controls.classList.remove('hidden');
-  controls.classList.add('flex');
-  input.addEventListener('input', filterCatalog);
-  clear.addEventListener('click', () => {
-    input.value = '';
-    filterCatalog();
-    input.focus();
-  });
-  filterCatalog();
-})();
-</script>
 
 <script>
 (() => {
