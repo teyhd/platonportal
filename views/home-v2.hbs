@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c18">
+  <meta name="description" content="Между звонками — школьные сервисы «Гармонии Образования»">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Между звонками — Гармония Образования">
+  <meta property="og:description" content="Школьные сервисы «Гармонии Образования»">
+  <meta property="og:url" content="https://platoniks.ru/v2">
+  <meta property="og:image" content="https://platoniks.ru/img/home-v2/corridor.webp">
+  <link rel="canonical" href="https://platoniks.ru/v2">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="preload" href="/fonts/home-v2/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/home-v2.css?v=1">
+  <title>Между звонками — Гармония Образования</title>
+</head>
+<body id="top">
+  {{#*inline "direction"}}
+    <svg class="direction" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M5 19 19 5M8 5h11v11"/>
+    </svg>
+  {{/inline}}
+  {{#*inline "doorway"}}
+    <svg class="doorway" width="28" height="35" viewBox="0 0 28 35" fill="none" aria-hidden="true">
+      <path d="M2 34V2h24v32" stroke="currentColor" stroke-width="2"/>
+      <circle cx="21" cy="18" r="1.35" fill="currentColor"/>
+    </svg>
+  {{/inline}}
+  {{#*inline "service-row"}}
+    <li>
+      <a class="sign-row" href="{{href}}">
+        <span class="sign-copy">
+          <span class="sign-name">{{label}}</span>
+          {{#if description}}<span class="sign-description">{{description}}</span>{{/if}}
+        </span>
+        {{> direction}}
+      </a>
+    </li>
+  {{/inline}}
+
+  <a class="skip-link" href="#services">Перейти к сервисам</a>
+
+  <header class="threshold" aria-labelledby="page-title">
+    <picture class="threshold-image">
+      <source media="(max-width: 640px)" srcset="/img/home-v2/corridor-mobile.webp">
+      <img src="/img/home-v2/corridor.webp"
+           srcset="/img/home-v2/corridor-1100.webp 1100w, /img/home-v2/corridor.webp 1672w"
+           sizes="100vw" width="1672" height="941" alt="" fetchpriority="high">
+    </picture>
+
+    <nav class="site-bar frame" aria-label="Портал">
+      <a class="wordmark" href="/v2" aria-current="page">
+        {{> doorway}}<span>Гармония Образования</span>
+      </a>
+      <div class="site-links">
+        <a href="/">Обычная версия</a>
+        {{#unless isSignedIn}}
+          <a class="site-login" href="/v2/login">Войти {{> direction}}</a>
+        {{/unless}}
+      </div>
+    </nav>
+
+    <div class="threshold-content frame">
+      <h1 id="page-title">Между<br>звонками.</h1>
+      <p>Школьные сервисы «Гармонии Образования».</p>
+      <div class="threshold-actions">
+        <a class="primary-direction" href="#services">
+          К сервисам
+          <svg class="direction" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M12 3v17m-6-6 6 6 6-6"/>
+          </svg>
+        </a>
+        {{#if v2QuickLinks}}
+          <nav class="quick-links" aria-label="Быстрые переходы">
+            {{#each v2QuickLinks}}
+              <a href="{{cont}}">{{title}}</a>
+            {{/each}}
+          </nav>
+        {{/if}}
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="directory" aria-labelledby="services">
+      <div class="frame">
+        <div class="directory-heading">
+          <h2 id="services" tabindex="-1">Куда дальше?</h2>
+          <p>Приложения и сервисы</p>
+        </div>
+        <ul class="directory-list">
+          {{#each catalogServices}}
+            {{#if (or @root.canManageCards (ne cont '/users'))}}
+              {{> service-row href=cont label=title description=serviceDescription}}
+            {{/if}}
+          {{/each}}
+          {{#if showManualLink}}
+            {{> service-row href="/manual" label="Инструкции" description="Документы и ответы на частые вопросы."}}
+          {{/if}}
+          {{#if operationMenu.length}}
+            {{> service-row href="/#lesson-room-panel" label="Видеосвязь" description="Подключение к урокам и открытым комнатам."}}
+          {{/if}}
+          {{#if showImportant}}
+            {{> service-row href="/#important-title" label="Важное" description="Личные дела и предстоящие события."}}
+          {{/if}}
+          {{#if family}}
+            {{> service-row href="/#family" label="Семья" description="Доступ к школьным сервисам ребёнка."}}
+          {{/if}}
+          {{#if showRoomOccupancy}}
+            {{> service-row href="/#room-occ-title" label="Занятость кабинетов"}}
+          {{/if}}
+          {{#if showBookpc}}
+            {{> service-row href="/#bookpc-title" label="Аренда ноутбуков"}}
+          {{/if}}
+        </ul>
+      </div>
+    </section>
+
+    <section class="school" aria-labelledby="school-title">
+      <div class="school-grid frame">
+        <div class="school-content">
+          <h2 id="school-title">Школьная<br>информация</h2>
+          <div class="school-signs">
+            {{#each infoGroup.items}}
+              {{#if fullLines.length}}
+                <details class="school-disclosure">
+                  <summary class="sign-row">
+                    <span class="sign-name">{{title}}</span>
+                    <svg class="direction chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                      <path d="m5 9 7 7 7-7"/>
+                    </svg>
+                  </summary>
+                  <ul class="school-details">
+                    {{#each fullLines}}
+                      <li{{#if isSection}} class="school-detail-heading"{{/if}}>{{{html}}}</li>
+                    {{/each}}
+                  </ul>
+                </details>
+              {{/if}}
+            {{/each}}
+            <a class="sign-row" href="https://proj.platoniks.ru/">
+              <span class="sign-name">Проекты учеников</span>
+              {{> direction}}
+            </a>
+          </div>
+        </div>
+        <img class="school-image" src="/img/home-v2/landing.webp" width="1100" height="733"
+             alt="Свет из окна со стеклоблоками падает на пустую школьную лестницу" loading="lazy" decoding="async">
+      </div>
+
+      <footer class="site-footer frame">
+        <a class="wordmark" href="#top">{{> doorway}}<span>Гармония Образования</span></a>
+        <nav aria-label="Ссылки внизу страницы">
+          <a href="/manual">Помощь</a>
+          <a href="/">Обычная версия</a>
+          <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+        </nav>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

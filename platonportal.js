@@ -1333,7 +1333,13 @@ if (telegramMiniAppConfig.enabled) {
   });
 }
 
-app.get('/',async (req,res)=>{
+app.get('/v2/login', (req, res) => {
+  if (res.locals.isSignedIn) return res.redirect('/v2');
+  req.session.return_to ||= '/v2';
+  return res.redirect('/auth');
+});
+
+app.get(['/', '/v2'], async (req, res) => {
    
     let rolen = 0
     try {
@@ -1370,7 +1376,15 @@ app.get('/',async (req,res)=>{
     }
     const accessMeta = getAccessMeta(catalogRole)
 
-    res.render('new',{
+    const isLiminalHome = /^\/v2\/?$/i.test(req.path);
+    const v2QuickLinks = isLiminalHome
+      ? ['rasp.platoniks.ru', 'diary.platoniks.ru']
+        .map(domain => homeCatalog.catalogServices.find(card => card.catalogDomain === domain))
+        .filter(Boolean)
+      : [];
+
+    res.render(isLiminalHome ? 'home-v2' : 'new', {
+      ...(isLiminalHome ? { layout: false, v2QuickLinks } : {}),
       title: 'Гармония Образования',
       menu: menuCards,
       info: infoCards,
