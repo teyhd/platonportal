@@ -208,6 +208,9 @@ h1 {
 .quick-links a { text-decoration: underline; text-decoration-color: var(--light-rule); }
 .quick-links a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
+/* The portal's shared home shortcut is already in this page's header. */
+#top main > .harmony-home-link { display: none; }
+
 .directory { background: var(--pine); }
 
 .directory .frame { padding-block: clamp(33px, 4vw, 63px) clamp(42px, 5.3vw, 86px); }
