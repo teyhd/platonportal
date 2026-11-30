@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/css/bookpc.css?v=9">
+<link rel="stylesheet" href="/css/bookpc.css?v=10">
 <section class="bookpc" data-bookpc aria-labelledby="bookpc-title">
   <header class="bookpc__header">
     <h2 id="bookpc-title" tabindex="-1">Ноутбуки</h2>
@@ -14,6 +14,14 @@
       <h3 id="bookpc-device-title" data-card-title></h3>
       <span class="bookpc__badge" data-card-state></span>
     </header>
+    <div class="bookpc__battery" data-battery>
+      <span class="bookpc__battery-icon" aria-hidden="true"></span>
+      <div>
+        <span class="bookpc__battery-label">Заряд батареи</span>
+        <small class="bookpc__battery-time" data-battery-time hidden></small>
+      </div>
+      <span class="bookpc__battery-value" data-battery-value></span>
+    </div>
     <p class="bookpc__card-caption" data-card-caption></p>
     <dl class="bookpc__details" data-card-details></dl>
     <aside class="bookpc__issue" data-issue hidden>
@@ -45,4 +53,4 @@
     </form>
   </dialog>
 </section>
-<script type="module" src="/js/bookpc.js?v=8"></script>
+<script type="module" src="/js/bookpc.js?v=9"></script>

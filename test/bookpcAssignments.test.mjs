@@ -13,6 +13,8 @@ test('assigned laptops are filtered by portal role while an owner can still retu
 
   const origin = 'https://portal.example';
   const actions = [];
+  const availableBattery = { percent: 64, measuredAt: Date.now() };
+  const assignedBattery = { percent: 0, measuredAt: Date.now() };
   createBookpcBlock({
     secret: '0'.repeat(64),
     origin,
@@ -26,8 +28,8 @@ test('assigned laptops are filtered by portal role while an owner can still retu
       }
       const own = options.headers['X-Portal-User-Id'] === '2';
       return Response.json({ devices: [
-        { id: 12, state: 'free' },
-        { id: 19, state: 'occupied', own, rental: own ? { id: 11, pin: '1234' } : { renter: 'Сотрудник' } },
+        { id: 12, state: 'free', battery: availableBattery },
+        { id: 19, state: 'occupied', battery: assignedBattery, own, rental: own ? { id: 11, pin: '1234' } : { renter: 'Сотрудник' } },
       ] });
     },
   }).register(app);
@@ -47,13 +49,15 @@ test('assigned laptops are filtered by portal role while an owner can still retu
 
     const owner = await (await request(2)).json();
     assert.deepEqual(owner.devices.map(device => device.id), [12]);
+    assert.deepEqual(owner.devices[0].battery, availableBattery);
     assert.deepEqual(owner.ownRentals.map(device => device.rental.pin), ['1234']);
     const moderator = await (await request(7)).json();
-    assert.deepEqual(moderator.devices[1], { id: 19, state: 'occupied', assignment: {} });
+    assert.deepEqual(moderator.devices[1], { id: 19, state: 'occupied', assignment: {}, battery: assignedBattery });
     assert.deepEqual(moderator.devices[2], { id: 25, state: 'unknown', assignment: {} });
     assert.deepEqual(moderator.ownRentals, []);
     const admin = await (await request(5)).json();
     assert.deepEqual(admin.devices[1].assignment, { label: 'Сотрудник' });
+    assert.deepEqual(admin.devices[1].battery, assignedBattery);
     assert.deepEqual(admin.devices[2].assignment, { label: 'Психолог', room: '4', showInImportant: true });
     assert.equal((await request(5, '/rent')).status, 409);
     assert.equal((await request(2, '/return')).status, 200);

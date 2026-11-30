@@ -91,6 +91,54 @@
 }
 .bookpc__card h3, .bookpc__dialog h3 { font-size: 1.1875rem; font-weight: 730; line-height: 1.2; }
 .bookpc__badge { padding: .15rem .5rem; border-radius: 1rem; font-size: .75rem; }
+.bookpc__battery {
+  --bookpc-battery-ink: var(--portal-muted, #475569);
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin-top: .45rem;
+  padding: .55rem .7rem;
+  background: var(--portal-raised, #f1f5f9);
+  border: 1px solid var(--portal-line, #dbe4f0);
+  border-radius: .65rem;
+  line-height: 1.25;
+}
+.bookpc__battery[data-level='normal'] { --bookpc-battery-ink: var(--portal-success, #176846); }
+.bookpc__battery[data-level='low'] { --bookpc-battery-ink: var(--portal-warning, #814808); }
+.bookpc__battery-icon {
+  position: relative;
+  box-sizing: border-box;
+  flex: 0 0 1.4rem;
+  height: .8rem;
+  border: 1.5px solid currentColor;
+  border-radius: .2rem;
+  color: var(--bookpc-battery-ink);
+}
+.bookpc__battery-icon::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: linear-gradient(to right, currentColor var(--bookpc-battery-level), transparent 0);
+  border-radius: 1px;
+}
+.bookpc__battery-icon::after {
+  content: '';
+  position: absolute;
+  inset: 25% auto 25% 100%;
+  border-inline-start: 3px solid currentColor;
+  border-radius: 0 2px 2px 0;
+}
+.bookpc__battery-label { font-size: .8125rem; font-weight: 650; }
+.bookpc__battery-time { display: block; margin-top: .125rem; color: var(--portal-muted, #475569); font-size: .75rem; }
+.bookpc__battery-value {
+  margin-inline-start: auto;
+  color: var(--bookpc-battery-ink);
+  font-size: 1.125rem;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bookpc__battery[data-level='muted'] .bookpc__battery-value { font-size: .875rem; }
 .bookpc__card-caption { margin-top: .55rem; font-size: .8125rem; color: #475569; }
 .bookpc__details {
   display: grid;

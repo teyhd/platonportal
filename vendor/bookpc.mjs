@@ -101,10 +101,12 @@ export function createBookpcBlock({
     const ownRentals = result.devices.filter(device => device.own === true && device.state === 'occupied' && device.rental?.id);
     const devices = result.devices.filter(device => !assignments.has(Number(device.id)));
     if (access === 'admin' || access === 'moderator') {
-      const liveStates = new Map(result.devices.map(device => [Number(device.id), device.state]));
+      const liveDevices = new Map(result.devices.map(device => [Number(device.id), device]));
       for (const [id, assignment] of assignments) {
+        const live = liveDevices.get(id);
         devices.push({
-          id, state: liveStates.get(id) ?? 'unknown', assignment: access === 'admin' ? assignment : {},
+          id, state: live?.state ?? 'unknown', assignment: access === 'admin' ? assignment : {},
+          ...(live?.battery && { battery: live.battery }),
         });
       }
       devices.sort((first, second) => first.id - second.id);

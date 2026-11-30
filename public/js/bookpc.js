@@ -9,6 +9,9 @@ const retry = select('retry');
 const card = select('card');
 const cardTitle = select('card-title');
 const cardState = select('card-state');
+const batteryRow = select('battery');
+const batteryValue = select('battery-value');
+const batteryTime = select('battery-time');
 const caption = select('card-caption');
 const details = select('card-details');
 const issueBox = select('issue');
@@ -26,6 +29,10 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 });
+const batteryTimeFormat = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+const batteryFreshMs = 90_000;
 const states = { free: 'Свободно', occupied: 'Занято', own: 'У вас', unknown: 'Статус неизвестен',
   assigned: 'Закреплён', 'assigned-admin': 'Закреплён' };
 const actionLabels = { rent: 'Взять', return: 'Сдать', 'force-return': 'Завершить аренду' };
@@ -100,13 +107,27 @@ function deviceTone(device) {
   return device.own ? 'own' : device.state;
 }
 
+function paintBattery(battery) {
+  const { percent, measuredAt } = battery ?? {};
+  const age = Date.now() - measuredAt;
+  const available = Number.isInteger(percent) && percent >= 0 && percent <= 100 &&
+    Number.isSafeInteger(measuredAt) && measuredAt > 0 && age >= -60_000;
+  const last = available && (!fresh || age > batteryFreshMs);
+  batteryRow.dataset.level = !available || last ? 'muted' : percent < 20 ? 'low' : 'normal';
+  batteryRow.style.setProperty('--bookpc-battery-level', available ? `${percent}%` : '0%');
+  batteryValue.textContent = available ? `${percent}%` : 'Нет данных';
+  batteryTime.textContent = last ? `Замер ${batteryTimeFormat.format(measuredAt).replace(',', '')}` : '';
+  batteryTime.hidden = !last;
+}
+
 function paintCard() {
-  const { id, state, rental, issue, assignment } = shown.device;
+  const { id, state, rental, issue, assignment, battery } = shown.device;
   const tone = deviceTone(shown.device);
   const operation = deviceOperation(shown.device);
   cardTitle.textContent = `Ноутбук №${id}`;
   cardState.textContent = states[tone];
   cardState.dataset.state = tone;
+  paintBattery(battery);
   caption.textContent = !assignment && state === 'free' ? (rental ? 'Последняя аренда' : 'Истории аренды пока нет') : '';
   caption.hidden = !caption.textContent;
   details.replaceChildren();
