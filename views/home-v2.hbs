@@ -13,10 +13,11 @@
   <link rel="canonical" href="https://platoniks.ru/v2">
   <link rel="icon" href="/favicon.ico">
   <link rel="preload" href="/fonts/home-v2/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/home-v2.css?v=1">
+  <link rel="stylesheet" href="/css/home-v2.css?v=2">
+  <script type="module" src="/js/home-v2.js?v=1"></script>
   <title>Между звонками — Гармония Образования</title>
 </head>
-<body id="top">
+<body class="home-v2">
   {{#*inline "direction"}}
     <svg class="direction" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
       <path d="M5 19 19 5M8 5h11v11"/>
@@ -42,7 +43,7 @@
 
   <a class="skip-link" href="#services">Перейти к сервисам</a>
 
-  <header class="threshold" aria-labelledby="page-title">
+  <header id="top" class="threshold" aria-labelledby="page-title" tabindex="-1">
     <picture class="threshold-image">
       <source media="(max-width: 640px)" srcset="/img/home-v2/corridor-mobile.webp">
       <img src="/img/home-v2/corridor.webp"
@@ -83,6 +84,16 @@
     </div>
   </header>
 
+  <nav class="passage-nav" aria-label="Разделы страницы">
+    <div class="frame">
+      <div class="passage-links">
+        <a href="#top">Начало</a>
+        <a href="#services">Сервисы</a>
+        <a href="#school-title">О школе</a>
+      </div>
+    </div>
+  </nav>
+
   <main>
     <section class="directory" aria-labelledby="services">
       <div class="frame">
@@ -121,7 +132,7 @@
     <section class="school" aria-labelledby="school-title">
       <div class="school-grid frame">
         <div class="school-content">
-          <h2 id="school-title">Школьная<br>информация</h2>
+          <h2 id="school-title" tabindex="-1">Школьная<br>информация</h2>
           <div class="school-signs">
             {{#each infoGroup.items}}
               {{#if fullLines.length}}
@@ -146,8 +157,10 @@
             </a>
           </div>
         </div>
-        <img class="school-image" src="/img/home-v2/landing.webp" width="1100" height="733"
-             alt="Свет из окна со стеклоблоками падает на пустую школьную лестницу" loading="lazy" decoding="async">
+        <div class="school-view">
+          <img class="school-image" src="/img/home-v2/landing.webp" width="1100" height="733"
+               alt="Свет из окна со стеклоблоками падает на пустую школьную лестницу" loading="lazy" decoding="async">
+        </div>
       </div>
 
       <footer class="site-footer frame">
