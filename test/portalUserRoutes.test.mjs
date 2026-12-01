@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { getUserAccessServices } from '../vendor/userAccessServices.mjs';
 
 const source = await readFile(new URL('../platonportal.js', import.meta.url), 'utf8');
 const accounts = [
@@ -11,7 +12,7 @@ const accounts = [
   { id: 13, type: 2, name: 'Delegated administrator fixture', portalAdmin: true },
 ];
 
-function routes() {
+function routes({ services = [], cards = [] } = {}) {
   const handlers = new Map();
   const calls = [];
   const find = (id, moderatorOnly) => accounts.find(account =>
@@ -26,7 +27,8 @@ function routes() {
     },
     async get_types() { return [-1, 2, 5, 7].map(id => ({ id, name: String(id) })); },
     async get_kafs() { return []; },
-    async get_services_with_allowed_roles() { return []; },
+    async get_services_with_allowed_roles() { return services; },
+    async get_all_cards() { return cards; },
     async get_all_roles() { return []; },
     async get_err_roles_users() { return []; },
     async get_managed_user_details(id, moderatorOnly) {
@@ -60,7 +62,7 @@ function routes() {
   const helpers = source.slice(source.indexOf('function requirePortalManagementJson'), source.indexOf('function getHomeRoleMeta'));
   const handlersSource = source.slice(source.indexOf("app.get('/users'"), source.indexOf("app.get('/manual'"));
   runInNewContext(helpers + handlersSource, {
-    app, db, PORTAL_ADMIN_ROLE_ID: 5,
+    app, db, getUserAccessServices, PORTAL_ADMIN_ROLE_ID: 5,
     hasPortalManagementRole: session => [5, 7].includes(session?.role),
     hasPortalAdminRole: session => session?.role === 5,
     getSessionPortalRole: role => role,
@@ -127,4 +129,27 @@ test('administrator can still manage External accounts, and moderator can manage
     assert.equal((await fixture.request(method, path, 7, { id: 12, body })).status, 200);
     for (const role of [0, 2]) assert.equal((await fixture.request(method, path, role, { body })).status, 403);
   }
+});
+
+test('accesses use the visible menu title for the matching service, with fallbacks for services without cards', async () => {
+  const roles = [{ id: 2, name: 'Ученик' }];
+  const fixture = routes({
+    services: [
+      { id: 2, types: 0, name: 'bookpc', roles },
+      { id: 4, types: 1, name: 'diary', roles: [] },
+      { id: 21, types: 0, name: 'trainers', roles },
+      { id: 99, types: 0, name: 'unknown', roles: [] },
+    ],
+    cards: [
+      { type: 0, shows: 1, cont: 'https://pc.platoniks.ru/ctrl', title: 'Управление ПК' },
+      { type: 0, shows: 0, cont: 'https://pc.platoniks.ru/', title: 'Скрытая карточка' },
+      { type: 0, shows: 1, cont: 'https://pc.platoniks.ru', title: 'Компьютеры в аренду' },
+    ],
+  });
+  const { status, body } = await fixture.request('get', '/users', 5);
+  assert.equal(status, 200);
+  assert.deepEqual(body.accessServices.map(({ name, menuTitle }) => [name, menuTitle]), [
+    ['bookpc', 'Компьютеры в аренду'], ['trainers', 'Тренажёры'], ['unknown', undefined],
+  ]);
+  assert.deepEqual(body.accessServices[0].roles, roles);
 });

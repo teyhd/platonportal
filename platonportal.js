@@ -10,6 +10,7 @@ import { createImportantService, registerImportantRoutes } from './vendor/import
 import { createBookpcBlock } from './vendor/bookpc.mjs';
 import * as hlp from './vendor/hlp.mjs';
 import { getRegisteredService } from './vendor/nginxServices.mjs';
+import { getUserAccessServices } from './vendor/userAccessServices.mjs';
 import * as vcall from './vendor/vcall.mjs';
 import { makeSsoRouter } from "./vendor/ssoRouter.mjs";
 import platformsso from "./vendor/platformsso.mjs";
@@ -1271,6 +1272,10 @@ app.get('/users', async (req, res) => {
     const types    = (await db.get_types()).filter(role => !moderatorOnly || !isAdminManagedUserType(role.id));
     const kafs     = await db.get_kafs();
     const services = await db.get_services_with_allowed_roles(); // для вкладок/панели
+    const menuCards = await db.get_all_cards().catch(error => {
+      console.error('Не удалось загрузить названия сервисов из меню', error);
+      return [];
+    });
     const allRoles = await db.get_all_roles();
     const errrules = await db.get_err_roles_users(undefined, { moderatorOnly });
     if (moderatorOnly) {
@@ -1287,6 +1292,7 @@ app.get('/users', async (req, res) => {
       types,
       kafs,
       services,
+      accessServices: getUserAccessServices(services, menuCards),
       allRoles,
       errrules,
       auth: req.session.rolen

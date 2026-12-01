@@ -66,6 +66,9 @@ if (typeof document !== 'undefined') {
     userDrawer: qs('#user-drawer'),
     userMessage: qs('#user-drawer-message'),
     userRetry: qs('#btn-retry-user'),
+    userAccessSearch: qs('#user-access-search'),
+    userAccessServices: qs('#user-access-services'),
+    userAccessEmpty: qs('#user-access-empty'),
     issuesButton: qs('#btn-open-issues'),
     issuesList: qs('#issues-list'),
     issuesDrawer: qs('#issues-drawer'),
@@ -297,6 +300,10 @@ if (typeof document !== 'undefined') {
       if (state.activeDrawer === drawer) qs('button[data-close-drawer]', drawer)?.focus();
     }, 20);
   }
+    if (drawer === elements.userDrawer && elements.userAccessSearch) {
+      elements.userAccessSearch.value = '';
+      filterAccessServices();
+    }
 
   function closeDrawer(drawer = state.activeDrawer, { restoreFocus = true } = {}) {
     if (!drawer) return;
@@ -382,6 +389,16 @@ if (typeof document !== 'undefined') {
     qs('#external-role-hint').hidden = !isExternal;
 
     if (Number(state.savedUserType) === EXTERNAL_ROLE_ID && rolesTab.getAttribute('aria-selected') === 'true') setTab('profile');
+  function filterAccessServices() {
+    const normalize = value => normalizeSearchText(value).replace(/ё/g, 'е');
+    const query = normalize(elements.userAccessSearch.value);
+    const services = qsa('.users-role-service', elements.userAccessServices);
+    for (const service of services) {
+      service.hidden = !normalize(qs('.users-role-service-name', service).textContent).includes(query);
+    }
+    elements.userAccessEmpty.hidden = services.some(service => !service.hidden);
+  }
+
     renderUserControls();
   }
 
@@ -622,6 +639,7 @@ if (typeof document !== 'undefined') {
     const canCreate = state.userDetailsState === 'new' && activeTab === 'profile';
     if (state.userSaving || (!canCreate && state.userDetailsState !== 'ready')) return;
     state.userSaving = true;
+    if (!action) return;
     renderUserControls();
     try {
       if (activeTab === 'profile') {
@@ -798,6 +816,10 @@ if (typeof document !== 'undefined') {
     updateMissingRoleAction();
     setMessage(elements.userMessage, 'Недостающие роли отмечены. Сохраните доступы, чтобы применить изменения.');
     elements.userSave.focus();
+    if (event.target === elements.userAccessSearch) {
+      filterAccessServices();
+      return;
+    }
   });
   elements.search?.addEventListener('input', () => applyListState());
   elements.status?.addEventListener('change', () => applyListState());
@@ -897,6 +919,12 @@ if (typeof document !== 'undefined') {
 
   readUrlState();
   applyListState();
+      if (event.target === elements.userAccessSearch && elements.userAccessSearch.value) {
+        event.preventDefault();
+        elements.userAccessSearch.value = '';
+        filterAccessServices();
+        return;
+      }
   updateIssueVisibility();
   renderUserControls();
 }
