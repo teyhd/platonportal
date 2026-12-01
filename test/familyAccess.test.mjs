@@ -26,6 +26,15 @@ test('child preference and service links are scoped to membership and service ro
   assert.equal(contextualizeFamilyCard(staff, links), staff);
 });
 
+test('the StudyApps card keeps its launch path when a family diary is available', () => {
+  const links = makeFamilyLinks(102, parentGrants);
+  const externalJournal = { cont: '/diary' };
+  const familyDiary = links.find(link => link.key === 'diary');
+  assert.equal(contextualizeFamilyCard(externalJournal, links), externalJournal);
+  assert.equal(familyDiary.href, 'https://diary.platoniks.ru/children/overview?viewer=parent&studentId=102');
+  assert.equal(contextualizeFamilyCard({ cont: 'https://diary.platoniks.ru/' }, links).cont, familyDiary.href);
+});
+
 test('family selection, protected editing and scoped preview keep the real portal identity', async t => {
   const accounts = new Map([
     [900, { id: 900, type: 5, active: true, rights: [8, 11, 15, 3].map(srv_id => ({ srv_id, role_id: 5 })) }],

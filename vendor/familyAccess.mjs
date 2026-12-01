@@ -58,10 +58,6 @@ export function makeFamilyLinks(childId, rights) {
 }
 
 export function contextualizeFamilyCard(card, services) {
-  if (card.cont === '/diary') {
-    const diary = services.find(service => service.key === 'diary');
-    return diary ? { ...card, cont: diary.href } : card;
-  }
   let url;
   try { url = new URL(card.cont); } catch { return card; }
   const service = services.find(item => item.hosts.includes(url.hostname));
