@@ -1,0 +1,59 @@
+<button type="button" class="pc-assign-open" aria-haspopup="dialog" aria-controls="pc-assignments" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M4 16 2 19a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1l-2-3"/></svg>
+  Закрепления ПК
+</button>
+<dialog id="pc-assignments" class="bookpc__dialog pc-assign" aria-labelledby="pc-assign-title">
+  <header class="pc-assign__header">
+    <h3 id="pc-assign-title">Закрепления ПК</h3>
+    <button type="button" class="bookpc__close" data-close aria-label="Закрыть закрепления" autofocus>×</button>
+  </header>
+  <p class="pc-assign__status" data-status role="status"></p>
+  <div data-overview>
+    <ul class="pc-assign__list" aria-label="Закреплённые ноутбуки" data-list></ul>
+    <template data-row>
+      <li>
+        <button type="button" class="pc-assign__row">
+          <strong class="pc-assign__number"></strong>
+          <span class="pc-assign__person"><span data-label></span><small data-location></small></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1z"/></svg>
+        </button>
+      </li>
+    </template>
+    <p data-empty hidden>Закреплений пока нет.</p>
+    <button type="button" class="bookpc__primary pc-assign__add" data-add>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+      <span data-add-label>Закрепить ноутбук</span>
+    </button>
+  </div>
+  <form data-editor hidden>
+    <fieldset class="bookpc__form">
+      <label data-device>Ноутбук
+        <select name="computer" required></select>
+      </label>
+      <p class="pc-assign__notice" data-occupied hidden>Сейчас ноутбук в аренде. Текущая аренда продолжится до возврата.</p>
+      <label>За кем закреплён
+        <input name="label" type="text" required maxlength="100" placeholder="Имя сотрудника или должность" autocomplete="off">
+      </label>
+      <label>Кабинет
+        <input name="room" type="text" maxlength="60" placeholder="Необязательно" autocomplete="off">
+      </label>
+      <label class="pc-assign__check">
+        <input type="checkbox" name="showInImportant">
+        Показывать кабинет в разделе «Актуально»
+      </label>
+      <div class="bookpc__form-actions">
+        <button type="button" class="pc-assign__remove" data-remove>Снять закрепление</button>
+        <button type="button" class="bookpc__retry" data-back>Отмена</button>
+        <button type="submit" class="bookpc__primary" data-save>Сохранить</button>
+      </div>
+    </fieldset>
+  </form>
+  <div data-confirm hidden>
+    <p data-question></p>
+    <div class="bookpc__form-actions">
+      <button type="button" class="bookpc__retry" data-keep>Отмена</button>
+      <button type="button" class="bookpc__primary" data-force data-release>Снять закрепление</button>
+    </div>
+  </div>
+  <button type="button" class="bookpc__retry" data-reload hidden>Перечитать список</button>
+</dialog>

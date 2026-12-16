@@ -1,6 +1,5 @@
 import express from 'express';
 import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 
 const apiPath = '/api/bookpc';
 const upstreamPath = '/internal/integrations/harmony/bookpc-portal';
@@ -15,23 +14,6 @@ function loadBookpcKey() {
   }
 }
 
-async function loadBookpcAssignments() {
-  const path = process.env.MAINPORTAL_BOOKPC_ASSIGNMENTS_FILE || '/etc/platonportal/bookpc-assignments.json';
-  const assignments = JSON.parse(await readFile(path, 'utf8'));
-  if (!assignments || typeof assignments !== 'object' || Array.isArray(assignments)) {
-    throw new Error('invalid_bookpc_assignments');
-  }
-  return new Map(Object.entries(assignments).map(([id, entry]) => {
-    const { label, room, showInImportant } = typeof entry === 'string' ? { label: entry } : entry ?? {};
-    if (!/^[1-9][0-9]{0,9}$/.test(id) || typeof label !== 'string' || !label.trim() || label.length > 100 ||
-        (room != null && (typeof room !== 'string' || !room.trim() || room.length > 60)) ||
-        (showInImportant != null && typeof showInImportant !== 'boolean') || (showInImportant && !room)) {
-      throw new Error('invalid_bookpc_assignment');
-    }
-    return [Number(id), { label: label.trim(), ...(room && { room: room.trim() }), ...(showInImportant && { showInImportant }) }];
-  }));
-}
-
 export function createBookpcBlock({
   secret = process.env.MAINPORTAL_BOOKPC_SECRET ?? loadBookpcKey(),
   upstream = 'http://127.0.0.1:81',
@@ -39,7 +21,6 @@ export function createBookpcBlock({
   issuesToken = process.env.MAINPORTAL_ROOM_ISSUES_TOKEN,
   issuesUpstream = process.env.MAINPORTAL_ROOM_ISSUES_URL || 'http://127.0.0.1:18181',
   canReadIssues = () => false,
-  getAssignments = loadBookpcAssignments,
   getAssignmentAccess = async () => null,
   fetchImpl = fetch,
 } = {}) {
@@ -96,8 +77,10 @@ export function createBookpcBlock({
     }
   }
 
-  async function applyAssignments(result, userId, assignments) {
-    const access = assignments.size ? await getAssignmentAccess(userId).catch(() => null) : null;
+  async function applyAssignments(result, userId) {
+    const access = await getAssignmentAccess(userId).catch(() => null);
+    const canManageAssignments = access === 'admin' && result.canManageAssignments === true;
+    const assignments = new Map(result.assignments.map(({ id, ...assignment }) => [Number(id), assignment]));
     const ownRentals = result.devices.filter(device => device.own === true && device.state === 'occupied' && device.rental?.id);
     const devices = result.devices.filter(device => !assignments.has(Number(device.id)));
     if (access === 'admin' || access === 'moderator') {
@@ -105,13 +88,13 @@ export function createBookpcBlock({
       for (const [id, assignment] of assignments) {
         const live = liveDevices.get(id);
         devices.push({
-          id, state: live?.state ?? 'unknown', assignment: access === 'admin' ? assignment : {},
+          id, state: live?.state ?? 'unknown', assignment: canManageAssignments ? assignment : {},
           ...(live?.battery && { battery: live.battery }),
         });
       }
       devices.sort((first, second) => first.id - second.id);
     }
-    return { ...result, devices, ownRentals };
+    return { devices, ownRentals, canManageAssignments };
   }
 
   return {
@@ -134,9 +117,11 @@ export function createBookpcBlock({
       router.use(express.json({ limit: '8kb' }));
 
       const proxy = operation => async (req, res) => {
+        const userId = actorId(req.session);
         const headers = {
           Authorization: `Bearer ${secret}`,
-          'X-Portal-User-Id': String(actorId(req.session)),
+          'X-Portal-User-Id': String(userId),
+          'X-Portal-Assignments': '1',
         };
         let body;
         if (operation) {
@@ -146,20 +131,17 @@ export function createBookpcBlock({
           }
           headers['Content-Type'] = 'application/json';
           headers['X-Portal-Request-Id'] = requestId;
-          body = JSON.stringify(operation === 'rent' ? { computer_id, room } : {
-            computer_id, rental_id, ...(operation === 'return' && { comment }),
-          });
-        }
-        let assignments;
-        if (!operation || operation === 'rent') {
-          try {
-            assignments = await getAssignments();
-          } catch {
-            return res.status(503).json({ error: 'assignments_unavailable' });
+          if (operation === 'assignment') {
+            if (req.rolePreview || await getAssignmentAccess(userId).catch(() => null) !== 'admin') {
+              return res.status(403).json({ error: 'portal_admin_required' });
+            }
+            const { version, assignment } = req.body;
+            body = JSON.stringify({ computer_id, version, assignment });
+          } else {
+            body = JSON.stringify(operation === 'rent' ? { computer_id, room } : {
+              computer_id, rental_id, ...(operation === 'return' && { comment }),
+            });
           }
-        }
-        if (operation === 'rent' && assignments.has(Number(req.body.computer_id))) {
-          return res.status(409).json({ error: 'computer_assigned' });
         }
         try {
           const response = await fetchImpl(`${upstream}${upstreamPath}${operation ? `/${operation}` : ''}`, {
@@ -167,16 +149,18 @@ export function createBookpcBlock({
           });
           const result = await response.json();
           if (response.status === 401 || response.status >= 500) throw new Error('bookpc_unavailable');
-          const userId = actorId(req.session);
-          const payload = !operation && response.ok
-            ? await attachIssues(await applyAssignments(result, userId, assignments), userId)
-            : result;
-          return res.status(response.status).json(payload);
+          if (operation || !response.ok) return res.status(response.status).json(result);
+          if (!Array.isArray(result.assignments)) {
+            return res.status(503).json({ error: 'assignments_unavailable' });
+          }
+          const inventory = await applyAssignments(result, userId);
+          return res.json(await attachIssues(inventory, userId));
         } catch {
           return res.status(503).json({ error: operation ? 'operation_unconfirmed' : 'bookpc_unavailable' });
         }
       };
       router.get('/', proxy());
+      router.post('/assignment', proxy('assignment'));
       router.post('/rent', proxy('rent'));
       router.post('/return', proxy('return'));
       router.post('/force-return', proxy('force-return'));

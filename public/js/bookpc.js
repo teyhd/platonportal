@@ -1,3 +1,5 @@
+import { setupAssignments } from './bookpc-assignments.js?v=1';
+
 const root = document.querySelector('[data-bookpc]');
 const select = key => root.querySelector(`[data-${key}]`);
 const heading = root.querySelector('#bookpc-title');
@@ -48,6 +50,10 @@ let submitting = false;
 let restoringFocus = false;
 let loading;
 let fresh = false;
+const assignments = setupAssignments(request, async () => {
+  if (loading) await loading;
+  return refresh();
+});
 
 function roomLabel(value) {
   if (value === 0) return '13 ложе';
@@ -306,9 +312,11 @@ function refresh(feedback = '') {
   retry.hidden = true;
   loading = (async () => {
     try {
-      const { devices, ownRentals = devices, issuesStatus } = await request();
+      const { devices, ownRentals = devices, issuesStatus, canManageAssignments } = await request();
       fresh = true;
-      paintDevices(devices.filter(device => device.rentable || device.assignment));
+      const inventory = devices.filter(device => device.rentable || device.assignment);
+      paintDevices(inventory);
+      assignments?.update(inventory, canManageAssignments);
       paintOwnRentals(ownRentals);
       paintLocations(devices);
       if (shown) paintCard();
@@ -317,6 +325,7 @@ function refresh(feedback = '') {
       return true;
     } catch (error) {
       fresh = false;
+      if (error.status === 401 || error.status === 403) assignments?.update([], false);
       paintOwnRentals([]);
       paintLocations([]);
       if (error.status === 401 || error.status === 403 || error.message === 'assignments_unavailable') paintDevices([]);

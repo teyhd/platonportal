@@ -32,6 +32,9 @@
         <a href="/" data-catalog-refresh class="hidden text-sm font-semibold text-blue-700 underline">
           Обновить каталог
         </a>
+        {{#if showBookpc}}
+          {{> bookpcAssignments}}
+        {{/if}}
       </div>
     {{/if}}
 

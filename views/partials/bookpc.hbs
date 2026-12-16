@@ -1,10 +1,13 @@
-<link rel="stylesheet" href="/css/bookpc.css?v=10">
+<link rel="stylesheet" href="/css/bookpc.css?v=11">
 <section class="bookpc" data-bookpc aria-labelledby="bookpc-title">
   <header class="bookpc__header">
     <h2 id="bookpc-title" tabindex="-1">Ноутбуки</h2>
     <span class="bookpc__summary" data-summary>Загружаем…</span>
   </header>
   <ul class="bookpc__grid" data-grid aria-label="Ноутбуки"></ul>
+  {{#unless showImportant}}
+    <section data-important-rentals aria-label="Активная аренда ПК" hidden></section>
+  {{/unless}}
   <p class="bookpc__message" data-message role="status"></p>
   <p class="bookpc__message" data-issue-message></p>
   <button class="bookpc__retry" type="button" data-retry hidden>Обновить</button>
@@ -53,4 +56,4 @@
     </form>
   </dialog>
 </section>
-<script type="module" src="/js/bookpc.js?v=9"></script>
+<script type="module" src="/js/bookpc.js?v=10"></script>

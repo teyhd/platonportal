@@ -238,3 +238,119 @@
   font-weight: 600;
 }
 .bookpc-rental button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+
+.pc-assign-open[hidden], .pc-assign [hidden] { display: none !important; }
+.pc-assign-open, .pc-assign__add {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55rem;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.pc-assign-open {
+  margin-inline-start: auto;
+  min-height: 2.5rem;
+  padding: .5rem 1rem;
+  border: 1px solid var(--portal-line, #d8e1ec);
+  border-radius: .5rem;
+  background: var(--portal-surface, white);
+  color: var(--portal-text, #172439);
+}
+.pc-assign-open:hover {
+  color: var(--portal-accent, #2553b2);
+  border-color: var(--portal-accent-line, #a6bced);
+}
+.pc-assign-open svg, .pc-assign svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+  fill: none;
+}
+.pc-assign-open:focus-visible, .pc-assign :focus-visible {
+  outline: 2px solid var(--portal-accent, #2553b2);
+  outline-offset: 2px;
+}
+.pc-assign {
+  width: min(30rem, calc(100% - 1.5rem));
+  padding: 1.25rem;
+  font-size: .875rem;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.pc-assign__header { display: flex; align-items: center; min-height: 2rem; margin-bottom: 1rem; padding-right: 2.5rem; }
+.pc-assign__header .bookpc__close { top: .875rem; right: .875rem; }
+.pc-assign__list {
+  max-height: min(53dvh, 26rem);
+  overflow: auto;
+  border-block: 1px solid var(--portal-line, #d8e1ec);
+}
+.pc-assign__list:empty { display: none; }
+.pc-assign__list li + li { border-top: 1px solid var(--portal-line, #d8e1ec); }
+.pc-assign__row {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  width: 100%;
+  min-height: 3.65rem;
+  padding: .55rem .5rem;
+  text-align: left;
+  font-weight: 600;
+}
+.pc-assign__row:hover { background: var(--portal-raised, #f1f5f9); }
+.pc-assign .pc-assign__row:focus-visible { outline-offset: -2px; }
+.pc-assign__number {
+  min-width: 2.6rem;
+  padding: .4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--portal-warning, #814808);
+  background: var(--portal-warning-wash, #fff3dd);
+  border: 1px solid var(--portal-warning-line, #d7b078);
+  border-radius: .45rem;
+}
+.pc-assign__person { min-width: 0; }
+.pc-assign__person small { display: block; font-size: .8125rem; font-weight: 400; color: var(--portal-muted, #475569); }
+.pc-assign__row svg { margin-inline-start: auto; color: var(--portal-muted, #475569); width: 1rem; }
+.pc-assign__add { width: 100%; margin-top: 1rem; }
+.pc-assign__status:empty { display: none; }
+.pc-assign__status { margin-bottom: .85rem; color: var(--portal-success, #176846); }
+.pc-assign__status[data-error] { color: var(--portal-danger, #a32140); }
+.pc-assign__notice { color: var(--portal-warning, #814808); }
+.pc-assign fieldset, .pc-assign .bookpc__form label { min-width: 0; }
+.pc-assign input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .5rem .65rem;
+  background: var(--portal-raised, #f8fafc);
+  border: 1px solid var(--portal-control, #a3b5ca);
+  border-radius: .5rem;
+  color: inherit;
+  font-size: 1rem;
+}
+.pc-assign input::placeholder { color: var(--portal-muted, #475569); }
+.pc-assign .bookpc__form .pc-assign__check { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.pc-assign__check input { border-radius: .25rem; width: 1.125rem; height: 1.125rem; }
+.pc-assign .bookpc__form-actions { border-top: 1px solid var(--portal-line, #d8e1ec); padding-top: 1rem; }
+.pc-assign [data-question] { margin-bottom: 1rem; }
+.pc-assign__remove { margin-inline-end: auto; min-height: 2.75rem; color: var(--portal-danger, #a32140); font-weight: 600; }
+.pc-assign__remove:hover { text-decoration: underline; }
+.pc-assign .bookpc__retry { border-color: var(--portal-control, #a3b5ca); }
+.pc-assign .bookpc__retry:hover { background: var(--portal-raised, #f1f5f9); }
+.pc-assign button:disabled { cursor: default; opacity: .6; }
+@media (max-width: 36rem) {
+  :is([data-card-admin-open], [data-card-admin-open] ~ a[href="/conf"]):has(~ .pc-assign-open:not([hidden])) {
+    flex-grow: 1;
+    justify-content: center;
+    min-height: 2.75rem;
+  }
+  .pc-assign-open { width: 100%; min-height: 2.75rem; }
+  .pc-assign { padding: 1rem; }
+  .pc-assign__remove { flex-basis: 100%; order: 1; }
+  .pc-assign .bookpc__form-actions > button:not(.pc-assign__remove) { flex: 1 1 auto; }
+}
