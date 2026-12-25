@@ -6,6 +6,7 @@ import express from 'express';
 const route = '/api/portal-announcements';
 const maxImageBytes = 580 * 1024;
 const maxTextBytes = 48 * 1024;
+const manifestVersion = 2;
 
 function announcementError(status, code) {
   return Object.assign(new Error(code), { status, announcementCode: code });
@@ -50,11 +51,32 @@ function expose({ id, title, description, image, updatedAt }) {
   return { id, title, description, imageUrl, updatedAt };
 }
 
+function isRoleId(id) {
+  return Number.isSafeInteger(id) && id > 0;
+}
+
+function audienceOf({ roleIds = null }) {
+  if (roleIds === null) return null;
+  return Array.isArray(roleIds) && roleIds.every(isRoleId) ? roleIds : [];
+}
+
+function exposeForEditor(item) {
+  const record = expose(item);
+  const roleIds = audienceOf(item);
+  if (roleIds !== null && record.imageUrl) record.imageUrl += '&editor=1';
+  return { ...record, roleIds };
+}
+
+function signedIn(session) {
+  const uid = session?.uid;
+  const id = typeof uid === 'string' && /^[1-9]\d*$/.test(uid) ? Number(uid) : uid;
+  return Number.isSafeInteger(id) && id > 0;
+}
+
 function reader(req, res, next) {
   res.set('Cache-Control', 'private, no-store');
   res.vary('Cookie');
-  const uid = Number(req.session?.uid);
-  if (!Number.isSafeInteger(uid) || uid < 1) return next(announcementError(401, 'sign_in_required'));
+  if (!signedIn(req.session)) return next(announcementError(401, 'sign_in_required'));
   next();
 }
 
@@ -62,7 +84,7 @@ function wrap(handler) {
   return (req, res, next) => Promise.resolve().then(() => handler(req, res, next)).catch(next);
 }
 
-export function createPortalAnnouncements({ directory, canManage }) {
+export function createPortalAnnouncements({ directory, canManage, getViewerRoleIds, getRoleOptions }) {
   const manifest = path.join(directory, 'announcements.json');
   const imageFile = image => path.join(directory, `${image.key}.image`);
   // The portal has one process. Serialize updates so checks and writes use the same snapshot.
@@ -76,7 +98,10 @@ export function createPortalAnnouncements({ directory, canManage }) {
 
   async function load() {
     try {
-      return JSON.parse(await readFile(manifest, 'utf8'));
+      const stored = JSON.parse(await readFile(manifest, 'utf8'));
+      if (Array.isArray(stored)) return stored;
+      if (stored?.version === manifestVersion && Array.isArray(stored.items)) return stored.items;
+      throw new Error('Unsupported announcements manifest');
     } catch (error) {
       if (error.code === 'ENOENT') return [];
       throw error;
@@ -93,8 +118,11 @@ export function createPortalAnnouncements({ directory, canManage }) {
 
   async function save(items) {
     const temporary = `${manifest}.${randomUUID()}.tmp`;
+    // Older releases may read only the plain array. Keep targeted content
+    // in the versioned format so a rollback cannot reveal it.
+    const stored = items.some(item => audienceOf(item) !== null) ? { version: manifestVersion, items } : items;
     try {
-      await writeFile(temporary, JSON.stringify(items), { flag: 'wx', mode: 0o600 });
+      await writeFile(temporary, JSON.stringify(stored), { flag: 'wx', mode: 0o600 });
       await rename(temporary, manifest);
     } catch (error) {
       await removeFile(temporary);
@@ -102,8 +130,41 @@ export function createPortalAnnouncements({ directory, canManage }) {
     }
   }
 
-  async function list() {
-    return (await load()).map(expose);
+  async function filterVisible(items, session) {
+    const hasTargetedItems = items.some(item => audienceOf(item)?.length);
+    const viewerRoles = new Set(hasTargetedItems ? await getViewerRoleIds(session) : []);
+    return items.filter(item => {
+      const audience = audienceOf(item);
+      return audience === null || audience.some(id => viewerRoles.has(id));
+    });
+  }
+
+  async function list(session) {
+    if (!signedIn(session)) return [];
+    return (await filterVisible(await load(), session)).map(expose);
+  }
+
+  async function roleOptions() {
+    return (await getRoleOptions())
+      .map(({ id, name }) => ({ id: Number(id), name }))
+      .filter(({ id, name }) => isRoleId(id) && typeof name === 'string' && name.trim());
+  }
+
+  async function validateAudience(roleIds, previous) {
+    if (roleIds === undefined) return previous?.roleIds ?? null;
+    if (roleIds === null) return null;
+    if (!Array.isArray(roleIds) || !roleIds.length || !roleIds.every(isRoleId)) {
+      throw announcementError(400, 'invalid_audience');
+    }
+
+    const ids = [...new Set(roleIds)].sort((a, b) => a - b);
+    const existing = new Set(previous ? audienceOf(previous) : []);
+    const added = ids.filter(id => !existing.has(id));
+    if (added.length) {
+      const available = new Set((await roleOptions()).map(role => role.id));
+      if (added.some(id => !available.has(id))) throw announcementError(400, 'invalid_audience');
+    }
+    return ids;
   }
 
   function assertVersion(item, expected) {
@@ -119,10 +180,11 @@ export function createPortalAnnouncements({ directory, canManage }) {
       const index = id ? items.findIndex(item => item.id === id) : -1;
       const previous = items[index];
       if (id) assertVersion(previous, body.updatedAt);
+      const roleIds = await validateAudience(body.roleIds, previous);
       const updatedAt = new Date(Math.max(Date.now(), previous ? Date.parse(previous.updatedAt) + 1 : 0)).toISOString();
       const newImage = replacement ? { key: randomUUID(), type: replacement.type } : null;
       const image = body.image === undefined ? previous?.image ?? null : newImage;
-      const item = { id: id ?? randomUUID(), ...text, image, updatedAt };
+      const item = { id: id ?? randomUUID(), ...text, image, updatedAt, roleIds };
 
       await mkdir(directory, { recursive: true, mode: 0o700 });
       try {
@@ -136,7 +198,7 @@ export function createPortalAnnouncements({ directory, canManage }) {
       }
 
       if (previous?.image && previous.image !== image) await removeFile(imageFile(previous.image));
-      return expose(item);
+      return exposeForEditor(item);
     });
   }
 
@@ -158,6 +220,9 @@ export function createPortalAnnouncements({ directory, canManage }) {
     if (!image || (req.query.v !== undefined && req.query.v !== image.key)) {
       throw announcementError(404, 'not_found');
     }
+    const visible = req.query.editor === '1' ? await canManage(req.session)
+      : (await filterVisible([item], req.session)).length > 0;
+    if (!visible) throw announcementError(404, 'not_found');
     let bytes;
     try {
       bytes = await readFile(imageFile(image));
@@ -184,7 +249,13 @@ export function createPortalAnnouncements({ directory, canManage }) {
     const json = express.json({ limit: '960kb', inflate: false });
 
     router.use(reader);
-    router.get('/', wrap(async (req, res) => res.json({ items: await list() })));
+    router.get('/', wrap(async (req, res) => {
+      if (req.query.editor !== '1') return res.json({ items: await list(req.session) });
+      if (!await canManage(req.session)) throw announcementError(403, 'forbidden');
+      const items = await load();
+      const [roles, visibleItems] = await Promise.all([roleOptions(), filterVisible(items, req.session)]);
+      res.json({ items: items.map(exposeForEditor), roles, visibleItems: visibleItems.map(expose) });
+    }));
     router.get('/:id/image', wrap(sendImage));
     router.post('/', editor, json, wrap(async (req, res) => res.status(201).json({ item: await store(null, req.body) })));
     router.put('/:id', editor, json, wrap(async (req, res) => res.json({ item: await store(req.params.id, req.body) })));

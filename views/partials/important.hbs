@@ -1,16 +1,7 @@
-{{#if showPortalAnnouncements}}
-<section class="portal-important-shell" aria-labelledby="important-title">
-  <div class="important-heading">
-    <h2 id="important-title">Актуально</h2>
-  </div>
-  {{> portalAnnouncements}}
-{{/if}}
-{{#if showImportant}}
-<div class="important-panel{{#if showPortalAnnouncements}} important-summary{{/if}}" data-important
-     {{#unless showPortalAnnouncements}}role="region" aria-labelledby="important-title"{{/unless}} hidden>
+<section class="important-panel" data-important aria-labelledby="important-title" hidden>
   <div class="important-heading">
     <div class="important-heading-main">
-      {{#unless showPortalAnnouncements}}<h2 id="important-title">Актуально</h2>{{/unless}}
+      <h2 id="important-title">Актуально</h2>
       <div class="important-contexts" data-important-contexts hidden role="group" aria-label="Область сводки">
         <button type="button" data-context="personal" aria-pressed="true">Личное</button>
         <button type="button" data-context="school" aria-pressed="false">Школа</button>
@@ -33,8 +24,6 @@
     <button type="button" data-important-more aria-expanded="false" aria-controls="important-items" hidden></button>
   </div>
   <noscript>Для обновления сводки включите JavaScript. Расписание и посещаемость доступны в каталоге сервисов.</noscript>
-</div>
-{{/if}}
-{{#if showPortalAnnouncements}}</section>{{/if}}
+</section>
 <link rel="stylesheet" href="/css/important.css?v=4">
-{{#if showImportant}}<script type="module" src="/js/important.js?v=4"></script>{{/if}}
+<script type="module" src="/js/important.js?v=4"></script>

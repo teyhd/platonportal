@@ -205,6 +205,9 @@ app.use(platformsso)
 const portalAnnouncements = createPortalAnnouncements({
   directory: path.join(appDir, 'data', 'portal-announcements'),
   canManage: async session => hasPortalAdminRole({ right: await db.get_user_rights(session.uid) }),
+  getViewerRoleIds: async session => getSessionPortalRoles(await db.get_user_rights(session.uid)),
+  getRoleOptions: async () => (await db.get_services_with_allowed_roles())
+    .find(service => Number(service.id) === db.PORTAL_SERVICE_ID)?.roles ?? [],
 });
 portalAnnouncements.register(app);
 
@@ -1107,7 +1110,7 @@ app.get('/',async (req,res)=>{
     if (res.locals.isSignedIn) {
       res.set('Cache-Control', 'private, no-store');
       try {
-        announcements = await portalAnnouncements.list();
+        announcements = await portalAnnouncements.list(req.session);
       } catch (error) {
         console.error('Portal announcements unavailable', error.code || error.name);
       }

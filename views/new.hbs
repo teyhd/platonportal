@@ -31,7 +31,11 @@
       </div>
     {{/if}}
 
-    {{#if (or showImportant showPortalAnnouncements)}}
+    {{#if showPortalAnnouncements}}
+      {{> portalAnnouncements}}
+    {{/if}}
+
+    {{#if showImportant}}
       {{> important}}
     {{/if}}
 

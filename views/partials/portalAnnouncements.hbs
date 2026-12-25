@@ -2,7 +2,7 @@
   <article class="portal-announcement" data-announcement-card>
     <div class="portal-announcement__copy">
       <div id="announcement-copy-{{id}}" data-announcement-copy>
-        <h4 data-announcement-title tabindex="-1">{{title}}</h4>
+        <h3 data-announcement-title tabindex="-1">{{title}}</h3>
         <p data-announcement-description>{{description}}</p>
       </div>
       <button type="button" class="portal-announcements__text-button" data-announcement-more
@@ -13,15 +13,15 @@
   </article>
 {{/inline}}
 
-<link rel="stylesheet" href="/css/portal-announcements.css?v=1">
+<link rel="stylesheet" href="/css/portal-announcements.css?v=2">
 <section class="portal-announcements" aria-labelledby="portal-announcements-title" data-portal-announcements>
   <div class="portal-announcements__header">
-    <h3 id="portal-announcements-title">
+    <h2 id="portal-announcements-title">
       <span class="portal-announcements__mark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="m3 11 17-5v12l-17-5zm4 3 2 6h3l-2-5m10-5h1.5v4H20"/></svg>
       </span>
       Объявления
-    </h3>
+    </h2>
     {{#if canManageAnnouncements}}
       <button type="button" class="portal-announcements__button" data-announcement-editor-open aria-haspopup="dialog"
               aria-controls="portal-announcements-editor">
@@ -43,7 +43,7 @@
   </details>
 
   {{#if canManageAnnouncements}}
-    <p class="portal-announcements__empty" data-announcement-empty {{#if featuredAnnouncements}}hidden{{/if}}>Пока нет объявлений.</p>
+    <p class="portal-announcements__empty" data-announcement-empty {{#if featuredAnnouncements}}hidden{{/if}}>Пока нет доступных вам объявлений.</p>
     <template data-announcement-template>{{> announcementCard}}</template>
 
     <dialog id="portal-announcements-editor" class="portal-announcements-dialog" data-announcement-editor
@@ -75,6 +75,19 @@
             <span>Описание</span>
             <textarea name="description" rows="5" required></textarea>
           </label>
+          <fieldset class="portal-announcements-dialog__audience">
+            <legend>Кому видно</legend>
+            <label>
+              <input type="radio" name="audience" value="all" checked>
+              <span>Всем пользователям после входа</span>
+            </label>
+            <label>
+              <input type="radio" name="audience" value="roles" aria-controls="portal-announcement-role-options">
+              <span>Только выбранным ролям</span>
+            </label>
+            <div class="portal-announcements-dialog__roles" id="portal-announcement-role-options" data-announcement-role-options hidden></div>
+            <p class="portal-announcements-dialog__status" data-announcement-audience-error role="alert" hidden></p>
+          </fieldset>
           <div class="portal-announcements-dialog__media">
             <img class="portal-announcements-dialog__preview" data-announcement-preview alt="Предпросмотр изображения" hidden>
             <label>
@@ -95,4 +108,4 @@
     </dialog>
   {{/if}}
 </section>
-<script type="module" src="/js/portal-announcements.js?v=1"></script>
+<script type="module" src="/js/portal-announcements.js?v=2"></script>

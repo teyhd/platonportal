@@ -61,6 +61,7 @@ const errorMessages = {
   forbidden: 'Вашей учётной записи недоступно редактирование объявлений.',
   invalid_request: 'Не удалось сохранить объявление. Проверьте поля и повторите попытку.',
   invalid_text: 'Заполните заголовок и описание.',
+  invalid_audience: 'Список доступных ролей изменился. Вернитесь к списку и откройте объявление заново.',
   text_too_large: 'Текст слишком большой для сохранения. Сократите заголовок или описание.',
   invalid_image: 'Не удалось обработать изображение. Выберите другой файл.',
   image_too_large: 'Изображение слишком большое. Попробуйте выбрать другой файл.',
@@ -133,6 +134,9 @@ function initEditor(section, dialog) {
   const form = $('[data-announcement-form]');
   const title = form.elements.namedItem('title');
   const description = form.elements.namedItem('description');
+  const audience = form.elements.namedItem('audience');
+  const roleOptions = $('[data-announcement-role-options]');
+  const audienceError = $('[data-announcement-audience-error]');
   const image = form.elements.namedItem('image');
   const preview = $('[data-announcement-preview]');
   const imageStatus = $('[data-announcement-image-status]');
@@ -142,6 +146,8 @@ function initEditor(section, dialog) {
   const message = $('[data-announcement-error]');
 
   let items = [];
+  let visibleItems = [];
+  let roles = new Map();
   let current;
   let imageChange;
   let imageRevision = 0;
@@ -150,20 +156,30 @@ function initEditor(section, dialog) {
   let needsReload = false;
   let loadRevision = 0;
 
+  function roleName(id) {
+    return roles.get(id) ?? `Роль №${id} (недоступна)`;
+  }
+
   function renderLibrary() {
     const rows = document.createDocumentFragment();
     for (const item of items) {
       const row = document.createElement('li');
       const button = document.createElement('button');
+      const copy = document.createElement('span');
       const label = document.createElement('span');
+      const access = document.createElement('span');
       const arrow = document.createElement('span');
       button.type = 'button';
       label.className = 'portal-announcements-dialog__list-title';
       label.textContent = item.title;
+      access.className = 'portal-announcements-dialog__list-audience';
+      access.textContent = item.roleIds === null ? 'Все пользователи после входа'
+        : item.roleIds.map(roleName).join(', ') || 'Аудитория не выбрана';
       arrow.className = 'portal-announcements-dialog__list-arrow';
       arrow.setAttribute('aria-hidden', 'true');
       arrow.textContent = '›';
-      button.append(label, arrow);
+      copy.append(label, access);
+      button.append(copy, arrow);
       button.addEventListener('click', () => openForm(item));
       row.append(button);
       rows.append(row);
@@ -178,12 +194,14 @@ function initEditor(section, dialog) {
     list.replaceChildren();
     showMessage(libraryStatus, 'Загружаем объявления…');
     try {
-      const result = await request();
+      const result = await request(`${endpoint}?editor=1`);
       if (revision !== loadRevision) return;
       items = result.items;
+      visibleItems = result.visibleItems;
+      roles = new Map(result.roles.map(role => [role.id, role.name]));
       needsReload = false;
       renderLibrary();
-      renderFeed(section, items);
+      renderFeed(section, visibleItems);
       create.disabled = false;
       showMessage(libraryStatus, items.length ? '' : 'Пока нет объявлений.');
     } catch (error) {
@@ -210,11 +228,51 @@ function initEditor(section, dialog) {
     updateImage();
   }
 
+  function setAudience(roleIds) {
+    const selected = new Set(roleIds);
+    const options = new Set([...roles.keys(), ...selected]);
+    audience.value = roleIds ? 'roles' : 'all';
+    const labels = document.createDocumentFragment();
+    for (const id of options) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      const name = document.createElement('span');
+      input.type = 'checkbox';
+      input.name = 'roleIds';
+      input.value = id;
+      input.checked = selected.has(id);
+      name.textContent = roleName(id);
+      label.append(input, name);
+      labels.append(label);
+    }
+    if (!options.size) {
+      const empty = document.createElement('p');
+      empty.className = 'portal-announcements-dialog__status';
+      empty.textContent = 'Для портала пока нет доступных ролей.';
+      labels.append(empty);
+    }
+    roleOptions.replaceChildren(labels);
+    roleOptions.hidden = audience.value !== 'roles';
+    showMessage(audienceError);
+  }
+
+  function selectedRoles() {
+    if (audience.value === 'all') return null;
+    return [...roleOptions.querySelectorAll('input:checked')].map(input => Number(input.value));
+  }
+
+  function audienceChanged(selected = selectedRoles()) {
+    const saved = current?.roleIds ?? null;
+    if (selected === null || saved === null) return selected !== saved;
+    return selected.length !== saved.length || selected.some(id => !saved.includes(id));
+  }
+
   function openForm(item) {
     current = item;
     resetImage();
     title.value = item?.title ?? '';
     description.value = item?.description ?? '';
+    setAudience(item?.roleIds ?? null);
     $('[data-announcement-form-title]').textContent = item ? 'Редактировать объявление' : 'Новое объявление';
     save.textContent = item ? 'Сохранить' : 'Опубликовать';
     remove.hidden = !item;
@@ -237,7 +295,7 @@ function initEditor(section, dialog) {
     if (saving) return false;
     if (form.hidden) return true;
     const changed = title.value.trim() !== (current?.title ?? '') || description.value.trim() !== (current?.description ?? '') ||
-      imagePending || imageChange !== undefined;
+      imagePending || imageChange !== undefined || audienceChanged();
     return !changed || window.confirm('Закрыть без сохранения изменений?');
   }
 
@@ -258,12 +316,23 @@ function initEditor(section, dialog) {
       if (method === 'DELETE') items = items.filter(item => item.id !== entry.id);
       else if (method === 'POST') items = [result.item, ...items];
       else items = items.map(item => item.id === entry.id ? result.item : item);
-      renderFeed(section, items);
-      showLibrary(method === 'DELETE' ? 'Объявление удалено.' : method === 'POST' ? 'Объявление опубликовано.' : 'Изменения сохранены.');
+      if (entry) {
+        visibleItems = visibleItems.filter(item => item.id !== entry.id);
+        renderFeed(section, visibleItems);
+      }
+      let status = method === 'DELETE' ? 'Объявление удалено.' : method === 'POST' ? 'Объявление опубликовано.' : 'Изменения сохранены.';
+      try {
+        visibleItems = (await request()).items;
+        renderFeed(section, visibleItems);
+      } catch {
+        status += ' Обновите страницу, чтобы увидеть изменения на главной.';
+      }
+      showLibrary(status);
       (list.querySelector('button') || create).focus();
     } catch (error) {
-      needsReload ||= ['not_found', 'stale_version'].includes(error.message);
-      showMessage(message, errorMessages[error.message] || errorMessages.announcements_unavailable);
+      needsReload ||= ['not_found', 'stale_version', 'invalid_audience'].includes(error.message);
+      const target = error.message === 'invalid_audience' ? audienceError : message;
+      showMessage(target, errorMessages[error.message] || errorMessages.announcements_unavailable);
     } finally {
       setSaving(false);
     }
@@ -323,6 +392,10 @@ function initEditor(section, dialog) {
     updateImage();
     image.focus();
   });
+  form.addEventListener('change', event => {
+    if (event.target.name === 'audience') roleOptions.hidden = event.target.value !== 'roles';
+    if (event.target.name === 'audience' || event.target.name === 'roleIds') showMessage(audienceError);
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (saving || imagePending) return;
@@ -332,6 +405,13 @@ function initEditor(section, dialog) {
       (data.title ? description : title).focus();
       return;
     }
+    const roleIds = selectedRoles();
+    if (roleIds?.length === 0) {
+      showMessage(audienceError, 'Выберите хотя бы одну роль.');
+      (roleOptions.querySelector('input') || form.querySelector('input[name="audience"][value="roles"]')).focus();
+      return;
+    }
+    if (!current || audienceChanged(roleIds)) data.roleIds = roleIds;
     if (imageChange !== undefined) data.image = imageChange;
     if (current) data.updatedAt = current.updatedAt;
     mutate(current ? 'PUT' : 'POST', data);
