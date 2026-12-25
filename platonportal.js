@@ -7,6 +7,7 @@ import 'dotenv/config'
 import bcrypt from 'bcrypt';
 import * as db from './vendor/db.mjs';
 import { createImportantService, registerImportantRoutes } from './vendor/important.mjs';
+import { createPortalAnnouncements } from './vendor/portalAnnouncements.mjs';
 import { createBookpcBlock } from './vendor/bookpc.mjs';
 import * as hlp from './vendor/hlp.mjs';
 import { getRegisteredService } from './vendor/nginxServices.mjs';
@@ -200,6 +201,12 @@ app.use("/sso", makeSsoRouter({
   }
 }));
 app.use(platformsso)
+
+const portalAnnouncements = createPortalAnnouncements({
+  directory: path.join(appDir, 'data', 'portal-announcements'),
+  canManage: async session => hasPortalAdminRole({ right: await db.get_user_rights(session.uid) }),
+});
+portalAnnouncements.register(app);
 
 const bookpcBlock = createBookpcBlock({
   canReadIssues: async uid => (await db.getUserRolesForsrvnam(uid, 'zayavki')).some(role => role >= 1),
@@ -1095,6 +1102,16 @@ app.get('/',async (req,res)=>{
       hasSecondaryItems: secondaryInfo.length > 0,
     }
     const accessMeta = getAccessMeta(catalogRole)
+    const canManageAnnouncements = res.locals.isSignedIn && hasPortalAdminRole(req.session);
+    let announcements = [];
+    if (res.locals.isSignedIn) {
+      res.set('Cache-Control', 'private, no-store');
+      try {
+        announcements = await portalAnnouncements.list();
+      } catch (error) {
+        console.error('Portal announcements unavailable', error.code || error.name);
+      }
+    }
 
     res.render('new',{
       title: 'Гармония Образования',
@@ -1106,6 +1123,10 @@ app.get('/',async (req,res)=>{
       infoCount: infoCards.length,
       auth: rolen,
       canManageCards,
+      canManageAnnouncements,
+      showPortalAnnouncements: canManageAnnouncements || announcements.length > 0,
+      featuredAnnouncements: announcements.slice(0, 2),
+      olderAnnouncements: announcements.slice(2),
       showImportant: Boolean(req.session.uid) && importantService.enabled(),
       showBookpc: bookpcBlock.visibleFor(req.session),
       showManualLink,

@@ -1,0 +1,98 @@
+{{#*inline "announcementCard"}}
+  <article class="portal-announcement" data-announcement-card>
+    <div class="portal-announcement__copy">
+      <div id="announcement-copy-{{id}}" data-announcement-copy>
+        <h4 data-announcement-title tabindex="-1">{{title}}</h4>
+        <p data-announcement-description>{{description}}</p>
+      </div>
+      <button type="button" class="portal-announcements__text-button" data-announcement-more
+              aria-controls="announcement-copy-{{id}}" aria-expanded="false" hidden>Читать полностью</button>
+    </div>
+    <img class="portal-announcement__image" data-announcement-image {{#if imageUrl}}src="{{imageUrl}}"{{else}}hidden{{/if}}
+         alt="" decoding="async" loading="lazy" width="320" height="180">
+  </article>
+{{/inline}}
+
+<link rel="stylesheet" href="/css/portal-announcements.css?v=1">
+<section class="portal-announcements" aria-labelledby="portal-announcements-title" data-portal-announcements>
+  <div class="portal-announcements__header">
+    <h3 id="portal-announcements-title">
+      <span class="portal-announcements__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m3 11 17-5v12l-17-5zm4 3 2 6h3l-2-5m10-5h1.5v4H20"/></svg>
+      </span>
+      Объявления
+    </h3>
+    {{#if canManageAnnouncements}}
+      <button type="button" class="portal-announcements__button" data-announcement-editor-open aria-haspopup="dialog"
+              aria-controls="portal-announcements-editor">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6 3 3m-12 9 4.5-1 9-9-3.5-3.5-9 9L6 18Z"/></svg>
+        Редактировать
+      </button>
+    {{/if}}
+  </div>
+
+  <div class="portal-announcements__grid" data-announcement-featured {{#unless featuredAnnouncements}}hidden{{/unless}}>
+    {{#each featuredAnnouncements}}{{> announcementCard}}{{/each}}
+  </div>
+
+  <details class="portal-announcements__older" data-announcement-older {{#unless olderAnnouncements}}hidden{{/unless}}>
+    <summary>Предыдущие объявления</summary>
+    <div class="portal-announcements__grid" data-announcement-archive>
+      {{#each olderAnnouncements}}{{> announcementCard}}{{/each}}
+    </div>
+  </details>
+
+  {{#if canManageAnnouncements}}
+    <p class="portal-announcements__empty" data-announcement-empty {{#if featuredAnnouncements}}hidden{{/if}}>Пока нет объявлений.</p>
+    <template data-announcement-template>{{> announcementCard}}</template>
+
+    <dialog id="portal-announcements-editor" class="portal-announcements-dialog" data-announcement-editor
+            aria-labelledby="portal-announcements-editor-title">
+      <header class="portal-announcements-dialog__header">
+        <h2 id="portal-announcements-editor-title">Объявления</h2>
+        <button type="button" class="portal-announcements__button portal-announcements__icon-button" data-announcement-editor-close aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="portal-announcements-dialog__content">
+        <div data-announcement-library>
+          <button type="button" class="portal-announcements__button portal-announcements__button--primary" data-announcement-new disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Добавить объявление
+          </button>
+          <button type="button" class="portal-announcements__button" data-announcement-retry hidden>Повторить загрузку</button>
+          <p class="portal-announcements-dialog__status" data-announcement-library-status role="status"></p>
+          <ul class="portal-announcements-dialog__list" data-announcement-list></ul>
+        </div>
+
+        <form class="portal-announcements-dialog__form" data-announcement-form hidden>
+          <h3 data-announcement-form-title></h3>
+          <label>
+            <span>Заголовок</span>
+            <textarea name="title" rows="2" required></textarea>
+          </label>
+          <label>
+            <span>Описание</span>
+            <textarea name="description" rows="5" required></textarea>
+          </label>
+          <div class="portal-announcements-dialog__media">
+            <img class="portal-announcements-dialog__preview" data-announcement-preview alt="Предпросмотр изображения" hidden>
+            <label>
+              <span>Изображение <small>(необязательно)</small></span>
+              <input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,image/heic,image/heif">
+            </label>
+            <button type="button" class="portal-announcements__text-button" data-announcement-remove-image hidden>Убрать изображение</button>
+            <p class="portal-announcements-dialog__status" data-announcement-image-status role="status" hidden></p>
+          </div>
+          <p class="portal-announcements-dialog__status" data-announcement-error role="alert" hidden></p>
+          <div class="portal-announcements-dialog__actions">
+            <button type="submit" class="portal-announcements__button portal-announcements__button--primary" data-announcement-save>Опубликовать</button>
+            <button type="button" class="portal-announcements__button" data-announcement-back>К списку</button>
+            <button type="button" class="portal-announcements__text-button portal-announcements__text-button--danger" data-announcement-delete hidden>Удалить</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  {{/if}}
+</section>
+<script type="module" src="/js/portal-announcements.js?v=1"></script>
