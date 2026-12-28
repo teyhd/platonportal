@@ -6,6 +6,7 @@ import 'dotenv/config'
 
 import bcrypt from 'bcrypt';
 import * as db from './vendor/db.mjs';
+import { createServiceUsage } from './vendor/serviceUsage.mjs';
 import { createImportantService, registerImportantRoutes } from './vendor/important.mjs';
 import { createBookpcBlock } from './vendor/bookpc.mjs';
 import * as hlp from './vendor/hlp.mjs';
@@ -205,6 +206,9 @@ const bookpcBlock = createBookpcBlock({
   canReadIssues: async uid => (await db.getUserRolesForsrvnam(uid, 'zayavki')).some(role => role >= 1),
 });
 bookpcBlock.register(app);
+
+const serviceUsage = createServiceUsage({ store: db.serviceUsageStore, getRole: getSessionPortalRole, key: SESSION_SECRET });
+app.post('/api/catalog/click', express.text({ limit: '128b' }), serviceUsage.click);
 
 app.use(express.json({ limit: "20mb" })); // для application/json
 app.use(async function (req, res, next) {
@@ -1074,6 +1078,8 @@ app.get('/',async (req,res)=>{
     const menuCards = cards.filter(c => c.type === 0).map((card, index) => normalizeMenuCard(card, index))
     const infoCards = cards.filter(c => c.type === 1).map(normalizeInfoCard)
     const homeCatalog = buildHomeCatalog(menuCards, catalogRole)
+    await serviceUsage.prepare(req, homeCatalog, res.locals.portalThemeAccount === 100)
+    if (homeCatalog.trackServiceClicks) res.set('Cache-Control', 'private, no-store')
     const showManualLink = !homeCatalog.catalogServices.some(card => /^\/(?:manual)\/?(?:[?#]|$)/.test(card.cont))
     const serviceCount = homeCatalog.catalogServices.length
     const operationMenu = [...menuCards]

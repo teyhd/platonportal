@@ -41,7 +41,9 @@
     const text = normalize([name, address, ...keywords].join(' '));
     services.push({ id, name, link, text, inCatalog: grid.contains(link) });
   }
-  services.sort((a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true }));
+  if (!links.some(link => link.dataset.serviceClick)) {
+    services.sort((a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true }));
+  }
 
   function readPins() {
     try {
@@ -73,6 +75,7 @@
       row.querySelector('a').replaceWith(anchor);
     } else {
       anchor.setAttribute('href', link.getAttribute('href'));
+      if (link.dataset.serviceClick) anchor.dataset.serviceClick = link.dataset.serviceClick;
       anchor.title = link.title || name;
     }
     if (icon) anchor.prepend(inCatalog ? icon : icon.cloneNode());

@@ -92,7 +92,7 @@
 
         {{#each catalogServices}}
           {{#unless (and @root.canManageCards (eq this.cont '/users'))}}
-            <a href="{{this.cont}}" title="{{this.serviceDescription}}" data-catalog-card{{#if (eq @root.portalThemeAccount 100)}} data-service-id="{{this.id}}" data-service-name="{{this.title}}"{{/if}} data-catalog-domain="{{this.catalogDomain}}" data-catalog-description="{{this.summary}}"
+            <a href="{{this.cont}}" title="{{this.serviceDescription}}" data-catalog-card{{#if this.clickTicket}} data-service-click="{{this.clickTicket}}"{{/if}}{{#if (eq @root.portalThemeAccount 100)}} data-service-id="{{this.id}}" data-service-name="{{this.title}}"{{/if}} data-catalog-domain="{{this.catalogDomain}}" data-catalog-description="{{this.summary}}"
                class="group flex min-h-[148px] flex-col items-center justify-center rounded-lg border border-slate-200 bg-white p-3 text-center shadow-sm shadow-slate-950/5 transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 sm:min-h-[156px] md:min-h-[168px] md:p-4 xl:min-h-[176px]">
               <span class="flex h-[76px] w-[76px] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-3 sm:h-20 sm:w-20 md:h-24 md:w-24 md:p-4 xl:h-28 xl:w-28">
                 <img src="{{this.imageSrc}}" alt="" class="h-full w-full object-contain" loading="lazy" />
@@ -107,6 +107,7 @@
       </div>
     </section>
 
+    {{#if trackServiceClicks}}<script defer src="/js/service-clicks.js?v=1"></script>{{/if}}
     {{#if infoGroup.hasItems}}
       <section class="mt-8" aria-labelledby="info-title">
         <div class="max-w-3xl">
