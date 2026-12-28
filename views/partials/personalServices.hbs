@@ -1,0 +1,24 @@
+<link rel="stylesheet" href="/css/personal-services.css?v=1">
+<section class="service-finder" data-service-finder data-default-pins="104 105 106 107" aria-labelledby="finder-title" hidden>
+  <div class="service-finder__bar">
+    <h2 id="finder-title">Быстрый доступ</h2>
+    <label class="service-finder__search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+      <input type="search" aria-label="Найти сервис" placeholder="Название или адрес сервиса"
+             autocomplete="off" maxlength="200" spellcheck="false" enterkeyhint="search" aria-controls="finder-results">
+      <kbd>Ctrl K</kbd>
+    </label>
+    <a href="#services-title">Все сервисы <span aria-hidden="true">↓</span></a>
+  </div>
+  <p role="status" class="service-finder__status"></p>
+  <div class="service-list" id="finder-results"></div>
+  <template>
+    <div class="service-row">
+      <a class="service-row__link"><span class="service-row__name"></span></a>
+      <button type="button" class="service-row__pin">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.4 7 .99-5.05 4.96 1.2 7L12 18l-6.25 3.35 1.2-7L1.9 9.39l7-.99Z"/></svg>
+      </button>
+    </div>
+  </template>
+</section>
+<script defer src="/js/personal-services.js?v=1"></script>
