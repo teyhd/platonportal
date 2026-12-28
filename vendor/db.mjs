@@ -1,5 +1,4 @@
 import mysql from 'mysql2'
-import { createServiceUsageStore } from './serviceUsageStore.mjs';
 import { classContactNames } from './important-class-contacts.mjs';
 import { CARD_VISIBILITY_SQL, cardVisibilityParams } from './domainCatalog.mjs';
 let sets = {
@@ -32,7 +31,7 @@ let setss = {
 }
 const usr = mysql.createPool(sets).promise()
 const portal = mysql.createPool(setss).promise()
-export const serviceUsageStore = createServiceUsageStore(portal);
+export const queryPortal = (sql, params) => portal.query(sql, params);
 
 export const EXTERNAL_ROLE_ID = -1;
 export const PORTAL_SERVICE_ID = 1;

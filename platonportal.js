@@ -7,6 +7,7 @@ import 'dotenv/config'
 import bcrypt from 'bcrypt';
 import * as db from './vendor/db.mjs';
 import { createServiceUsage } from './vendor/serviceUsage.mjs';
+import { createServiceUsageStore } from './vendor/serviceUsageStore.mjs';
 import { createImportantService, registerImportantRoutes } from './vendor/important.mjs';
 import { createBookpcBlock } from './vendor/bookpc.mjs';
 import * as hlp from './vendor/hlp.mjs';
@@ -207,7 +208,11 @@ const bookpcBlock = createBookpcBlock({
 });
 bookpcBlock.register(app);
 
-const serviceUsage = createServiceUsage({ store: db.serviceUsageStore, getRole: getSessionPortalRole, key: SESSION_SECRET });
+const serviceUsage = createServiceUsage({
+  store: createServiceUsageStore({ query: db.queryPortal }),
+  getRole: getSessionPortalRole,
+  key: SESSION_SECRET,
+});
 app.post('/api/catalog/click', express.text({ limit: '128b' }), serviceUsage.click);
 
 app.use(express.json({ limit: "20mb" })); // для application/json
