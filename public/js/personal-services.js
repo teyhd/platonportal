@@ -3,9 +3,17 @@
   const catalog = document.querySelector('[data-catalog]');
   if (!finder || !catalog) return;
 
-  const input = finder.querySelector('input');
-  const results = finder.querySelector('#finder-results');
-  const status = finder.querySelector('[role="status"]');
+  const dialog = finder.querySelector('#finder-dialog');
+  const launcher = finder.querySelector('.finder-launch');
+  const clear = dialog.querySelector('.finder-dialog__clear');
+  const searchView = root => ({
+    input: root.querySelector('input'),
+    results: root.querySelector('.service-list'),
+    status: root.querySelector('[role="status"]'),
+  });
+  const home = searchView(finder);
+  const mobile = searchView(dialog);
+  const activeView = () => dialog.open ? mobile : home;
   const template = finder.querySelector('template');
   const storageKey = 'portal-pins:' + document.documentElement.dataset.themeAccount;
   const normalize = value => value.toLowerCase().replaceAll('ё', 'е').trim();
@@ -86,6 +94,11 @@
       try { localStorage.setItem(storageKey, JSON.stringify([...pins])); }
       catch { /* Use the in-memory set until the page is reloaded. */ }
       if (service.pinButton) updatePin(service.pinButton, service);
+      if (dialog.open) {
+        updatePin(button, service);
+        return;
+      }
+      const { input, results } = home;
       const index = [...results.children].indexOf(row);
       refresh();
       if (!inCatalog) {
@@ -98,14 +111,21 @@
   }
 
   function refresh() {
+    const { input, results, status } = activeView();
     const query = normalize(input.value);
     const words = query.replace(/^https?:\/\//, '').split(/\s+/).map(word => [word, switchLayout(word)]);
-    const matches = query
-      ? services.filter(item => words.every(([word, alt]) => item.text.includes(word) || item.text.includes(alt)))
-      : [...pins].map(id => services.find(item => item.id === id)).filter(Boolean);
+    let matches = services;
+    if (query) {
+      matches = services.filter(item => words.every(([word, alt]) => item.text.includes(word) || item.text.includes(alt)));
+    } else if (!dialog.open) {
+      matches = [...pins].map(id => services.find(item => item.id === id)).filter(Boolean);
+    }
     results.replaceChildren(...matches.map(item => makeRow(item, false)));
+    if (dialog.open) clear.hidden = !input.value;
     if (query) {
       status.textContent = matches.length ? 'Найдено сервисов — ' + matches.length : 'Ничего не найдено. Попробуйте другое название.';
+    } else if (dialog.open) {
+      status.textContent = 'Все сервисы · ' + matches.length;
     } else {
       status.textContent = matches.length ? '' : 'Нажмите звезду рядом с сервисом, чтобы закрепить его здесь.';
     }
@@ -115,10 +135,70 @@
   grid.className = 'service-list';
   finder.hidden = false;
   if (/Mac|iPhone|iPad/.test(navigator.platform)) finder.querySelector('kbd').textContent = '⌘ K';
-  input.addEventListener('input', refresh);
+  home.input.addEventListener('input', refresh);
+
+  // The keyboard may shrink and pan the visual viewport without resizing the page.
+  const viewport = window.visualViewport;
+  function fitDialog() {
+    if (!viewport) return;
+    dialog.style.top = viewport.offsetTop + 'px';
+    dialog.style.height = viewport.height + 'px';
+  }
+  function openSearch() {
+    if (dialog.open) return;
+    fitDialog();
+    dialog.showModal();
+    mobile.input.focus({ preventScroll: true });
+    refresh();
+    viewport?.addEventListener('resize', fitDialog);
+    viewport?.addEventListener('scroll', fitDialog);
+  }
+  function filterMobile() {
+    refresh();
+    mobile.results.scrollTop = 0;
+  }
+  mobile.input.addEventListener('input', filterMobile);
+  clear.addEventListener('click', () => {
+    mobile.input.value = '';
+    mobile.input.focus({ preventScroll: true });
+    filterMobile();
+  });
+  dialog.querySelector('.finder-dialog__close').addEventListener('click', () => dialog.close());
+  // Release the modal before the portal opens its own room or lesson panel.
+  mobile.results.addEventListener('click', event => {
+    if (event.target.closest('a[href^="#"]')) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    viewport?.removeEventListener('resize', fitDialog);
+    viewport?.removeEventListener('scroll', fitDialog);
+    mobile.input.value = '';
+    mobile.results.replaceChildren();
+    refresh();
+  });
+  if (dialog.showModal && 'IntersectionObserver' in window) {
+    const narrow = window.matchMedia('(max-width: 55rem), (pointer: coarse) and (max-height: 34rem)');
+    function syncLayout() {
+      finder.classList.toggle('service-finder--mobile', narrow.matches);
+      if (narrow.matches && home.input.value) {
+        home.input.value = '';
+        refresh();
+      } else if (!narrow.matches && dialog.open) {
+        dialog.close();
+      }
+    }
+    syncLayout();
+    narrow.addEventListener('change', syncLayout);
+    launcher.querySelector('button').addEventListener('click', openSearch);
+    // Observe the reserved space so moving the button never shifts the page.
+    new IntersectionObserver(([entry]) => {
+      launcher.classList.toggle('finder-launch--floating', !entry.isIntersecting && entry.boundingClientRect.bottom <= 48);
+    }, { rootMargin: '-48px 0px 0px' }).observe(launcher);
+  }
   finder.addEventListener('keydown', event => {
     if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const { input, results } = activeView();
     if (event.key === 'Escape') {
+      if (dialog.open) return;
       event.preventDefault();
       input.value = '';
       refresh();
@@ -142,6 +222,11 @@
         event.defaultPrevented || event.isComposing || event.target.isContentEditable ||
         event.target.closest('input, textarea, select, [role="dialog"]') || document.querySelector('dialog[open]')) return;
     event.preventDefault();
+    if (finder.classList.contains('service-finder--mobile')) {
+      openSearch();
+      return;
+    }
+    const { input } = home;
     finder.scrollIntoView({ block: 'start' });
     input.focus({ preventScroll: true });
     input.select();

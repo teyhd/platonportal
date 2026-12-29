@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/css/personal-services.css?v=1">
+<link rel="stylesheet" href="/css/personal-services.css?v=2">
 <section class="service-finder" data-service-finder data-default-pins="104 105 106 107" aria-labelledby="finder-title" hidden>
   <div class="service-finder__bar">
     <h2 id="finder-title">Быстрый доступ</h2>
@@ -8,10 +8,31 @@
              autocomplete="off" maxlength="200" spellcheck="false" enterkeyhint="search" aria-controls="finder-results">
       <kbd>Ctrl K</kbd>
     </label>
+    <div class="finder-launch">
+      <button type="button" aria-haspopup="dialog" aria-controls="finder-dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+        Поиск<span> сервисов</span>
+      </button>
+    </div>
     <a href="#services-title">Все сервисы <span aria-hidden="true">↓</span></a>
   </div>
   <p role="status" class="service-finder__status"></p>
   <div class="service-list" id="finder-results"></div>
+  <dialog class="finder-dialog" id="finder-dialog" aria-label="Поиск сервисов">
+    <div class="finder-dialog__bar">
+      <div class="service-finder__search">
+        <input type="search" aria-label="Найти сервис" placeholder="Название или адрес" autofocus
+               autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="200" spellcheck="false"
+               enterkeyhint="search" aria-controls="finder-mobile-results">
+        <button type="button" aria-label="Очистить поиск" class="finder-dialog__clear" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+      <button type="button" class="finder-dialog__close">Закрыть</button>
+    </div>
+    <p role="status" class="service-finder__status"></p>
+    <div class="service-list" id="finder-mobile-results"></div>
+  </dialog>
   <template>
     <div class="service-row">
       <a class="service-row__link"><span class="service-row__name"></span></a>
@@ -21,4 +42,4 @@
     </div>
   </template>
 </section>
-<script defer src="/js/personal-services.js?v=2"></script>
+<script defer src="/js/personal-services.js?v=3"></script>

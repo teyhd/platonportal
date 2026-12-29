@@ -28,9 +28,19 @@ function home(account, canManageCards) {
 test('only the selected account gets the finder, independent of management rights', () => {
   for (const account of [undefined, 101, 1000]) {
     const html = home(account, Boolean(account));
-    assert.doesNotMatch(html, /data-service-finder|data-service-name|personal-services\./);
+    assert.doesNotMatch(html, /data-service-finder|data-service-name|personal-services\.|finder-dialog/);
     assert.match(html, /href="\/test"/);
   }
+});
+
+test('mobile search opens in-page with labelled controls and no second server-rendered catalog', () => {
+  const html = home(100, false);
+  assert.match(html, /<button [^>]*aria-controls="finder-dialog"/);
+  assert.match(html, /<dialog [^>]*id="finder-dialog" aria-label="Поиск сервисов"/);
+  assert.match(html, /<input type="search"[^>]*autofocus[^>]*aria-controls="finder-mobile-results"/);
+  assert.match(html, /aria-label="Очистить поиск"/);
+  assert.match(html, /id="finder-mobile-results"><\/div>/);
+  assert.equal(html.match(/href="\/test"/g)?.length, 1);
 });
 
 test('the finder keeps ordinary links and only exposes names from the supplied catalog', () => {
